@@ -1,0 +1,25 @@
+{
+  "name": "escapesquid-singapore-dash",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EscapeSquid Singapore Dash - Multiplayer fitness 3D racing game",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "npm run dev -w apps/client",
+    "dev:server": "npm run dev -w apps/server",
+    "build": "npm run build -w packages/shared && npm run build -w apps/server && npm run build -w apps/client",
+    "build:client": "npm run build -w apps/client",
+    "build:server": "npm run build -w apps/server",
+    "start": "npm run start -w apps/server",
+    "test": "npm run test -w apps/client"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "playwright": "^1.52.0",
+    "typescript": "^5.3.3"
+  }
+}
