@@ -1,42 +1,70 @@
-# EscapeSquid – Singapore Dash
+# Singapore Dash — EscapeSquid playable preview
 
-Multiplayer fitness 3D racing game for the Singapore 2027 grand opening.
+A browser-based 3D fitness game: run a five-section Marina Bay course, ride a virtual bicycle through the
+Singapore waterfront, race a friend online, and collect Singapore passport stamps. The ride mode ends with a
+**Brompton Experiences — Integration Concept** card that links to the real Singapore City Ride.
 
-## Quick Start
+- **Client:** React 18, TypeScript, Vite, Three.js / React Three Fiber / Drei, Zustand, MediaPipe Pose Landmarker
+- **Server:** Node.js, Express, Socket.IO (authoritative race timer and score validation)
+- **Shared:** `packages/shared`, the single source of truth for race modes, sections, scoring and destinations
+
+See [PREVIEW_GUIDE.md](PREVIEW_GUIDE.md) for how to play, [DEPLOYMENT.md](DEPLOYMENT.md) for hosting,
+[TEST_REPORT.md](TEST_REPORT.md) for verification results and [ASSET_LICENSES.md](ASSET_LICENSES.md) for third-party code and assets.
+
+## Requirements
+
+- Node.js 20 or newer, npm 10 or newer
+- A WebGL2-capable browser (Chrome or Edge recommended; see TEST_REPORT for what was verified)
+- Internet access the first time you run `dev`/`build`, to download the MediaPipe pose model (about 5.8 MB, cached in `apps/client/public/mediapipe/`)
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-This starts both the game client (port 5173) and multiplayer server (port 3001).
+- Game: http://localhost:5173
+- Race server: http://localhost:3001 (health check at `/health`)
 
-## Controls
+To test multiplayer locally, open the game in two browser windows (or two devices on the same network using
+`http://<your-computer-ip>:5173`). A webcam only works on `localhost` or over HTTPS.
 
-| Input | Keyboard | Camera | Touch |
-|-------|----------|--------|-------|
-| Move Left | A / Left Arrow | Lean Left | Swipe Left |
-| Move Right | D / Right Arrow | Lean Right | Swipe Right |
-| Jump | Space / Up Arrow | Jump | Swipe Up |
-| Slide | S / Down Arrow | Squat | Swipe Down |
-| Mute | M | — | — |
-| Fullscreen | F | — | — |
-
-## Architecture
-
-- `apps/client/` — React + Three.js game client (Vite)
-- `apps/server/` — Node.js + Socket.IO multiplayer server
-- `packages/shared/` — Shared types, config, and game constants
-
-## Production Build
+## Build and run in production mode
 
 ```bash
-npm run build
-npm run start
+npm run build          # shared -> server -> client
+NODE_ENV=production npm start
 ```
 
-## Deployment
+The server then serves the built game and the multiplayer server on one port (default 3001).
 
-- **Client**: Deploy `apps/client/dist` to Vercel or any static host
-- **Server**: Deploy `apps/server` to Railway or any Node.js host
-- Configure CORS and WebSocket URLs for production
+## Tests
+
+```bash
+npm test               # unit tests (shared game configuration)
+npm run test:e2e       # Playwright end-to-end tests; starts the dev servers if they are not running
+```
+
+## Project layout
+
+```
+apps/client/            React + Three.js game
+  src/screens/          Menu, Run, Ride, destination, results, passport, lobby, settings
+  src/game/             3D scene: track, Marina Bay sections, finish line, player, opponent, obstacles, coins
+  src/motion/           CameraManager: persistent webcam + MediaPipe pose tracking
+  src/multiplayer/      SocketManager (persistent connection) and race sync hook
+  src/audio/            Synthesized music, ambience and sound effects (Web Audio API)
+  scripts/              prepare-mediapipe.mjs: bundles the pose-detection runtime and model
+apps/server/            Express + Socket.IO room/race server
+packages/shared/        Game configuration, race modes, scoring, destinations, protocol types
+tests/                  Playwright end-to-end tests
+docs/screenshots/       Screenshots captured from the running preview
+```
+
+## Configuration
+
+All tunables live in [packages/shared/src/config.ts](packages/shared/src/config.ts):
+race modes (60 s developer test, 5 min default, 10 min extended), the five Marina Bay sections, scoring values,
+cycling physics, multiplayer settings and the destination list (including the Brompton links). Environment
+variables are documented in [.env.example](.env.example).

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { audioManager } from '../audio/useAudio';
 
-export function PassportStamp() {
+export function PassportStamp({ storageKey = 'escapesquid_passport_singapore' }: { storageKey?: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -9,11 +9,11 @@ export function PassportStamp() {
       setVisible(true);
       audioManager.playOrchid();
       try {
-        localStorage.setItem('escapesquid_passport_singapore', 'true');
+        localStorage.setItem(storageKey, 'true');
       } catch {}
     }, 300);
     return () => clearTimeout(timer);
-  }, []);
+  }, [storageKey]);
 
   return (
     <div style={{

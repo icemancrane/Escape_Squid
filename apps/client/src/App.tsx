@@ -7,9 +7,15 @@ import { CalibrationScreen } from './screens/CalibrationScreen';
 import { MultiplayerLobby } from './screens/MultiplayerLobby';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { CyclingScreen } from './screens/CyclingScreen';
+import { CyclingResultsScreen } from './screens/CyclingResultsScreen';
+import { DestinationSelect } from './screens/DestinationSelect';
+import { PassportScreen } from './screens/PassportScreen';
+import { useAudioScene } from './audio/useAudio';
 
 export function App() {
   const screen = useGameStore((s) => s.screen);
+  useAudioScene();
 
   switch (screen) {
     case 'menu':
@@ -28,6 +34,14 @@ export function App() {
       return <LeaderboardScreen />;
     case 'settings':
       return <SettingsScreen />;
+    case 'destination-select':
+      return <DestinationSelect />;
+    case 'cycling':
+      return <CyclingScreen />;
+    case 'cycling-results':
+      return <CyclingResultsScreen />;
+    case 'passport':
+      return <PassportScreen />;
     default:
       return <MainMenu />;
   }

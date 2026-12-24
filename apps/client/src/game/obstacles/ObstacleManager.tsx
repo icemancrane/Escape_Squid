@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+﻿import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../stores/gameStore';
@@ -11,7 +11,13 @@ interface Obstacle {
   z: number;
   passed: boolean;
   hit: boolean;
+  wasJumped: boolean;
+  wasDucked: boolean;
+  threatened: boolean;
 }
+
+// Shared with the coin spawner so collectibles are never placed inside obstacles.
+export const activeObstacles: { current: Obstacle[] } = { current: [] };
 
 function seededRandom(seed: number): () => number {
   let s = seed;
@@ -28,14 +34,15 @@ export function ObstacleManager() {
   const groupRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
-    const { distance, lane, isJumping, isSliding, isInvincible, currentLevel, speed, isRacing } = useGameStore.getState();
+    const { distance, lane, isJumping, isSliding, isInvincible, currentLevel, isRacing, courseSeed } = useGameStore.getState();
     if (!isRacing) return;
+    activeObstacles.current = obstaclesRef.current;
 
     const freq = GAME_CONFIG.levels[currentLevel]?.obstacleFrequency || 0.6;
     const spacing = GAME_CONFIG.obstacles.minSpacing / freq;
 
     while (nextSpawnZ.current < distance + 80) {
-      const rng = seededRandom(idCounter.current * 137 + 42);
+      const rng = seededRandom((idCounter.current * 137 + 42 + courseSeed) % 0x7fffffff);
       const obstacleLane = Math.floor(rng() * 3);
 
       const types: Obstacle['type'][] = ['barrier', 'hurdle', 'overhead'];
@@ -54,18 +61,26 @@ export function ObstacleManager() {
         z: nextSpawnZ.current,
         passed: false,
         hit: false,
+        wasJumped: false, wasDucked: false, threatened: false,
       });
 
       if (secondLane >= 0 && secondLane !== obstacleLane) {
-        const secondType = type === 'hurdle' ? 'overhead' : type === 'overhead' ? 'hurdle' : 'barrier';
-        obstaclesRef.current.push({
-          id: idCounter.current++,
-          type: secondType,
-          lane: secondLane,
-          z: nextSpawnZ.current,
-          passed: false,
-          hit: false,
-        });
+        const occupiedLanes = new Set([obstacleLane, secondLane]);
+        const freeLanes = [0, 1, 2].filter(l => !occupiedLanes.has(l));
+        if (freeLanes.length === 0) {
+          // Don't add second obstacle if it would block all lanes
+        } else {
+          const secondType = type === 'hurdle' ? 'overhead' : type === 'overhead' ? 'hurdle' : 'barrier';
+          obstaclesRef.current.push({
+            id: idCounter.current++,
+            type: secondType,
+            lane: secondLane,
+            z: nextSpawnZ.current,
+            passed: false,
+            hit: false,
+            wasJumped: false, wasDucked: false, threatened: false,
+          });
+        }
       }
 
       nextSpawnZ.current += spacing;
@@ -83,11 +98,13 @@ export function ObstacleManager() {
       const inSameLane = Math.abs(laneX - obsX) < GAME_CONFIG.lanes.width * 0.6;
       const inRange = relZ > -0.8 && relZ < 0.8;
 
+      // An obstacle only counts as dodged if it was in the player's lane shortly before reaching them.
+      if (inSameLane && relZ > 0 && relZ < 8) obs.threatened = true;
+
       if (inSameLane && inRange && !obs.passed && !obs.hit) {
         let avoided = false;
-        if (obs.type === 'hurdle' && isJumping) avoided = true;
-        if (obs.type === 'overhead' && isSliding) avoided = true;
-        if (obs.type === 'barrier') avoided = false;
+        if (obs.type === 'hurdle' && isJumping) { avoided = true; obs.wasJumped = true; }
+        if (obs.type === 'overhead' && isSliding) { avoided = true; obs.wasDucked = true; }
 
         if (!avoided) {
           obs.hit = true;
@@ -99,10 +116,11 @@ export function ObstacleManager() {
 
       if (relZ < -0.8 && !obs.passed) {
         obs.passed = true;
-        if (!obs.hit) {
-          const scoreType = obs.type === 'hurdle' && isJumping ? 'perfect-jump' : 'obstacle-avoid';
-          const points = scoreType === 'perfect-jump' ? GAME_CONFIG.scoring.perfectJump : GAME_CONFIG.scoring.obstacleAvoid;
-          store.addScore(scoreType, points);
+        if (!obs.hit && obs.threatened) {
+          const s = GAME_CONFIG.scoring;
+          if (obs.wasJumped) store.addScore('perfect-jump', s.perfectJump, `o${obs.id}`);
+          else if (obs.wasDucked) store.addScore('perfect-duck', s.perfectDuck, `o${obs.id}`);
+          else store.addScore('obstacle-avoid', s.obstacleAvoid, `o${obs.id}`);
         }
       }
     }

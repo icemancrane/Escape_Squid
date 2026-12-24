@@ -9,16 +9,11 @@ const VISIBLE_SEGMENTS = 8;
 const TRACK_WIDTH = GAME_CONFIG.lanes.width * GAME_CONFIG.lanes.count + 2;
 
 const levelTrackColors = [
-  // Marina Bay - warm red track, blue edges
-  { surface: '#d4453e', edge: '#1769FF', promenade: '#3a5a5a', edgeGlow: '#00e5d4' },
-  // Gardens - purple-toned track
-  { surface: '#c03a50', edge: '#6a30aa', promenade: '#2a3a4a', edgeGlow: '#c060ff' },
-  // Singapore Zoo - earthy red track, wooden borders
-  { surface: '#c04830', edge: '#6a4020', promenade: '#3a4a2a', edgeGlow: '#a08030' },
-  // OCBC Arena - bright red track, white/blue arena edges
-  { surface: '#d04040', edge: '#4060c0', promenade: '#8a7050', edgeGlow: '#00e0d0' },
-  // Sentosa - night track with neon
-  { surface: '#a03060', edge: '#2040a0', promenade: '#1a2a3a', edgeGlow: '#ff40a0' },
+  { surface: '#e0524a' },
+  { surface: '#dc4e46' },
+  { surface: '#d84a44' },
+  { surface: '#e05048' },
+  { surface: '#e4564c' },
 ];
 
 function TrackSegment({ index }: { index: number }) {
@@ -29,13 +24,10 @@ function TrackSegment({ index }: { index: number }) {
     if (!groupRef.current) return;
     const dist = useGameStore.getState().distance;
     const level = useGameStore.getState().currentLevel;
-    const baseZ = -index * SEGMENT_LENGTH;
-    const segZ = baseZ - (dist % SEGMENT_LENGTH);
-    if (segZ > SEGMENT_LENGTH) {
-      groupRef.current.position.z = segZ - VISIBLE_SEGMENTS * SEGMENT_LENGTH;
-    } else {
-      groupRef.current.position.z = segZ;
-    }
+    // Recycle segments: segment `index` owns every slot congruent to it, starting one slot behind the player.
+    const start = Math.floor(dist / SEGMENT_LENGTH) - 1;
+    const slot = start + ((((index - start) % VISIBLE_SEGMENTS) + VISIBLE_SEGMENTS) % VISIBLE_SEGMENTS);
+    groupRef.current.position.z = -slot * SEGMENT_LENGTH;
 
     const colors = levelTrackColors[level] || levelTrackColors[0];
     if (surfaceRef.current) {
@@ -104,7 +96,7 @@ function TrackSegment({ index }: { index: number }) {
         <mesh key={`promenade${side}`} rotation={[-Math.PI / 2, 0, 0]}
           position={[side * (TRACK_WIDTH / 2 + 5), -0.02, -SEGMENT_LENGTH / 2]} receiveShadow>
           <planeGeometry args={[10, SEGMENT_LENGTH]} />
-          <meshStandardMaterial color="#3a5a5a" roughness={0.85} metalness={0.05} />
+          <meshStandardMaterial color="#d2c8b6" roughness={0.85} metalness={0.05} />
         </mesh>
       ))}
 
@@ -122,7 +114,7 @@ function TrackSegment({ index }: { index: number }) {
   );
 }
 
-function PalmTree() {
+export function PalmTree() {
   const leavesRef = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
@@ -154,7 +146,7 @@ function PalmTree() {
   );
 }
 
-function StreetLamp() {
+export function StreetLamp() {
   return (
     <group>
       <mesh position={[0, 2.5, 0]}>
@@ -169,12 +161,11 @@ function StreetLamp() {
         <cylinderGeometry args={[0.03, 0.03, 0.8, 4]} />
         <meshStandardMaterial color="#555" metalness={0.8} roughness={0.3} />
       </mesh>
-      <pointLight position={[0, 5, 0]} color="#ffe8b0" intensity={2} distance={15} decay={2} />
     </group>
   );
 }
 
-function FlowerBed() {
+export function FlowerBed() {
   return (
     <group>
       <mesh position={[0, 0.2, 0]}>
@@ -289,7 +280,7 @@ function GroundPlane() {
           rotation={[-Math.PI / 2, 0, 0]}
           position={[side * (TRACK_WIDTH / 2 + 7), -0.08, 0]} receiveShadow>
           <planeGeometry args={[14, 500]} />
-          <meshStandardMaterial color="#2a4a4a" roughness={0.85} metalness={0.1} />
+          <meshStandardMaterial color="#5e9450" roughness={0.95} metalness={0} />
         </mesh>
       ))}
     </>

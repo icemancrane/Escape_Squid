@@ -3,17 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../stores/gameStore';
 
+// Five Marina Bay sections: tropical daylight that warms toward a golden finish.
 const levelSkyColors = [
-  // Marina Bay - golden sunset with blue sky
-  { top: '#1a4080', mid: '#4a80c0', low: '#e0a060', horizon: '#ff8040', starOpacity: 0.15 },
-  // Gardens - purple/pink twilight
-  { top: '#1a1050', mid: '#5a2080', low: '#c04080', horizon: '#ff6080', starOpacity: 0.5 },
-  // Singapore Zoo - warm golden sunset through jungle canopy
-  { top: '#2a5a30', mid: '#6a9050', low: '#d0a040', horizon: '#ff9030', starOpacity: 0.1 },
-  // OCBC Arena - indoor (purple twilight through windows)
-  { top: '#1a1030', mid: '#302050', low: '#5a4070', horizon: '#8060a0', starOpacity: 0.3 },
-  // Sentosa - warm tropical night
-  { top: '#050818', mid: '#0a1a40', low: '#1a2a5a', horizon: '#402050', starOpacity: 0.9 },
+  { top: '#2a6fd0', mid: '#6fb0ec', low: '#bfe3f5', horizon: '#f5e6c8', starOpacity: 0 },
+  { top: '#2a70d8', mid: '#70b8f0', low: '#c8ecf8', horizon: '#f8eed0', starOpacity: 0 },
+  { top: '#2668c8', mid: '#68a8e8', low: '#b8dcf0', horizon: '#f6e2c0', starOpacity: 0 },
+  { top: '#2462c0', mid: '#5c9ee0', low: '#b0d4ec', horizon: '#f8d8a8', starOpacity: 0 },
+  { top: '#2a5cb8', mid: '#6a9ad8', low: '#f0c890', horizon: '#ffb070', starOpacity: 0 },
 ];
 
 export function SkyDome() {

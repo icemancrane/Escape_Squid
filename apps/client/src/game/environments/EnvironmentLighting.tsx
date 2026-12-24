@@ -12,37 +12,33 @@ const levelColors = {
     rim: '#ffa060', rimIntensity: 1.2,
     hemiSky: '#a0c0ff', hemiGround: '#604830', hemiIntensity: 0.7,
   },
-  // Gardens by the Bay - purple/pink twilight
   1: {
-    ambient: '#8060b0', ambientIntensity: 0.65,
-    sun: '#ff6080', sunIntensity: 2.0, sunPos: [12, 18, 8] as [number, number, number],
-    fill: '#d070ff', fillIntensity: 2.0,
-    rim: '#ff5090', rimIntensity: 1.4,
-    hemiSky: '#6040a0', hemiGround: '#2a2040', hemiIntensity: 0.5,
+    ambient: '#d8d0c0', ambientIntensity: 0.95,
+    sun: '#fff0d0', sunIntensity: 3.2, sunPos: [18, 32, 8] as [number, number, number],
+    fill: '#60e0d0', fillIntensity: 1.2,
+    rim: '#ffc080', rimIntensity: 1.0,
+    hemiSky: '#b0d8ff', hemiGround: '#6a5a40', hemiIntensity: 0.8,
   },
-  // Singapore Zoo - warm jungle sunset
   2: {
-    ambient: '#a09060', ambientIntensity: 0.8,
-    sun: '#ffb060', sunIntensity: 2.5, sunPos: [15, 20, 10] as [number, number, number],
-    fill: '#60c040', fillIntensity: 1.8,
-    rim: '#ffa040', rimIntensity: 1.0,
-    hemiSky: '#80a060', hemiGround: '#3a4020', hemiIntensity: 0.6,
+    ambient: '#d0c8c0', ambientIntensity: 0.95,
+    sun: '#fff0d8', sunIntensity: 3.2, sunPos: [16, 30, 6] as [number, number, number],
+    fill: '#50d8e0', fillIntensity: 1.3,
+    rim: '#ffb880', rimIntensity: 1.0,
+    hemiSky: '#a8d0ff', hemiGround: '#605040', hemiIntensity: 0.8,
   },
-  // OCBC Arena - indoor stadium bright lights
   3: {
-    ambient: '#c0c0d0', ambientIntensity: 1.0,
-    sun: '#f0f0ff', sunIntensity: 2.8, sunPos: [0, 30, 0] as [number, number, number],
-    fill: '#00e0d0', fillIntensity: 2.0,
-    rim: '#c080ff', rimIntensity: 1.5,
-    hemiSky: '#a0a0c0', hemiGround: '#604020', hemiIntensity: 0.7,
+    ambient: '#d0c0a8', ambientIntensity: 0.9,
+    sun: '#ffe0b0', sunIntensity: 3.0, sunPos: [22, 26, 10] as [number, number, number],
+    fill: '#40d0c0', fillIntensity: 1.3,
+    rim: '#ffa860', rimIntensity: 1.2,
+    hemiSky: '#a0c8f8', hemiGround: '#605038', hemiIntensity: 0.75,
   },
-  // Sentosa - warm tropical night with colorful accents
   4: {
-    ambient: '#304070', ambientIntensity: 0.4,
-    sun: '#6080c0', sunIntensity: 1.2, sunPos: [-5, 20, 10] as [number, number, number],
-    fill: '#ff4080', fillIntensity: 2.2,
-    rim: '#00ffa0', rimIntensity: 1.5,
-    hemiSky: '#202050', hemiGround: '#101030', hemiIntensity: 0.35,
+    ambient: '#d0b090', ambientIntensity: 0.9,
+    sun: '#ffc880', sunIntensity: 3.0, sunPos: [25, 20, 12] as [number, number, number],
+    fill: '#40d0c0', fillIntensity: 1.4,
+    rim: '#ff9050', rimIntensity: 1.4,
+    hemiSky: '#a0c0f0', hemiGround: '#604830', hemiIntensity: 0.75,
   },
 };
 

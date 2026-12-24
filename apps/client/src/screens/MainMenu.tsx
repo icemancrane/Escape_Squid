@@ -1,4 +1,5 @@
-import { useState, useCallback, Suspense } from 'react';
+import { Suspense, useCallback, useEffect } from 'react';
+import { cameraManager } from '../motion/CameraManager';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useGameStore } from '../stores/gameStore';
 import { MenuBackground } from '../game/environments/MenuBackground';
@@ -6,19 +7,23 @@ import { SquidLogo } from '../components/SquidLogo';
 
 function CameraRig() {
   useFrame(({ camera, clock }) => {
-    const t = clock.elapsedTime * 0.15;
-    camera.position.x = Math.sin(t) * 2;
-    camera.position.y = 3 + Math.sin(t * 0.5) * 0.5;
-    camera.position.z = 8;
-    camera.lookAt(0, 1, -10);
+    const t = clock.elapsedTime * 0.12;
+    camera.position.set(-3 + Math.sin(t) * 2, 3 + Math.sin(t * 0.5) * 0.4, 9);
+    camera.lookAt(2, 2, -12);
   });
   return null;
 }
+
+const smallBtn = (bg: string, color: string, border: string): React.CSSProperties => ({
+  flex: 1, padding: '10px', borderRadius: 10, fontSize: 12, fontWeight: 600,
+  background: bg, color, border: `1px solid ${border}`, transition: 'all 0.2s',
+});
 
 export function MainMenu() {
   const setScreen = useGameStore((s) => s.setScreen);
   const startRace = useGameStore((s) => s.startRace);
   const setInputMode = useGameStore((s) => s.setInputMode);
+  const setGameMode = useGameStore((s) => s.setGameMode);
   const toggleFullscreen = useGameStore((s) => s.toggleFullscreen);
   const isMuted = useGameStore((s) => s.isMuted);
   const setMuted = useGameStore((s) => s.setMuted);
@@ -27,23 +32,34 @@ export function MainMenu() {
   const character = useGameStore((s) => s.character);
   const setCharacter = useGameStore((s) => s.setCharacter);
 
-  const [showCharSelect, setShowCharSelect] = useState(false);
+  useEffect(() => {
+    if (cameraManager.hasCamera) {
+      cameraManager.stopTracking();
+      cameraManager.releaseCamera();
+    }
+  }, []);
 
-  const handleQuickPlay = useCallback(() => {
+  const handleRunSingapore = useCallback(() => {
     setInputMode('keyboard');
+    setGameMode('running');
     startRace();
-  }, [setInputMode, startRace]);
+  }, [setInputMode, setGameMode, startRace]);
 
-  const handleCameraPlay = useCallback(() => {
+  const handleRunCamera = useCallback(() => {
     setInputMode('camera');
+    setGameMode('running');
     setScreen('calibration');
-  }, [setInputMode, setScreen]);
+  }, [setInputMode, setGameMode, setScreen]);
+
+  const handleRideSingapore = useCallback(() => {
+    setGameMode('cycling');
+    setScreen('destination-select');
+  }, [setGameMode, setScreen]);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      {/* 3D Background */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-        <Canvas gl={{ antialias: true, alpha: false }} dpr={[1, 2]}>
+        <Canvas gl={{ antialias: true, alpha: false }} dpr={[1, 2]} camera={{ fov: 55 }}>
           <CameraRig />
           <Suspense fallback={null}>
             <MenuBackground />
@@ -51,167 +67,105 @@ export function MainMenu() {
         </Canvas>
       </div>
 
-      {/* Overlay gradient */}
-      <div style={{
-        position: 'absolute', inset: 0, zIndex: 1,
-        background: 'linear-gradient(180deg, rgba(7,26,53,0.15) 0%, rgba(7,26,53,0.35) 40%, rgba(7,26,53,0.7) 100%)',
-        pointerEvents: 'none',
-      }} />
+      <div className="menu-panel">
+        <div className="menu-inner">
+          <div style={{ animation: 'slideUp 0.8s ease-out', marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <SquidLogo size={40} />
+              <span style={{
+                background: 'linear-gradient(135deg, var(--turquoise), var(--royal-blue))',
+                borderRadius: 20, padding: '3px 12px', fontSize: 10, fontWeight: 700,
+                letterSpacing: '0.12em', fontFamily: 'var(--font-display)',
+              }}>
+                SINGAPORE 2027 PREVIEW
+              </span>
+            </div>
+            <h1 style={{
+              fontFamily: 'var(--font-display)', fontSize: 'clamp(32px, 5vw, 50px)',
+              fontWeight: 900, letterSpacing: '0.05em', lineHeight: 1.05,
+              textShadow: '0 4px 24px rgba(0,0,0,0.35)', marginTop: 10, color: 'var(--white)',
+            }}>
+              SINGAPORE<br /><span style={{ color: 'var(--turquoise)' }}>DASH</span>
+            </h1>
+            <p style={{
+              fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(255,255,255,0.78)',
+              letterSpacing: '0.06em', marginTop: 6,
+            }}>
+              Move. Race. Discover Singapore.
+            </p>
+          </div>
 
-      {/* UI Content */}
-      <div style={{
-        position: 'absolute', inset: 0, zIndex: 2,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        padding: '16px',
-      }}>
-        {/* Logo and Title */}
-        <div style={{ textAlign: 'center', marginBottom: 16, animation: 'slideUp 0.8s ease-out' }}>
-          <SquidLogo size={72} />
-          <h1 style={{
-            fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 5vw, 52px)',
-            fontWeight: 900, letterSpacing: '0.08em', lineHeight: 1.1,
-            textShadow: '0 0 40px rgba(0,229,212,0.5)',
-            marginTop: 8,
-          }}>
-            <span style={{ color: 'var(--turquoise)' }}>ESCAPE</span>SQUID
-          </h1>
-          <h2 style={{
-            fontFamily: 'var(--font-display)', fontSize: 'clamp(16px, 3vw, 28px)',
-            fontWeight: 700, letterSpacing: '0.15em', color: 'var(--gold)',
-            marginTop: 4,
-          }}>
-            SINGAPORE DASH
-          </h2>
-          <p style={{
-            fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(255,255,255,0.6)',
-            letterSpacing: '0.3em', marginTop: 8, fontStyle: 'italic',
-          }}>
-            Play. Connect. Explore.
-          </p>
-        </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              type="text"
+              placeholder="Your name"
+              aria-label="Player name"
+              value={playerName}
+              onChange={(e) => setPlayerName(e.target.value.slice(0, 16))}
+              style={{
+                flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 8,
+                border: '2px solid rgba(0,229,212,0.3)', background: 'rgba(7,26,53,0.8)',
+                color: '#fff', fontSize: 14, outline: 'none',
+              }}
+            />
+            {(['female', 'male'] as const).map((c) => (
+              <button key={c} onClick={() => setCharacter(c)} style={{
+                padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700,
+                background: character === c ? (c === 'female' ? 'var(--turquoise)' : 'var(--gold)') : 'rgba(255,255,255,0.1)',
+                color: character === c ? 'var(--navy)' : '#fff',
+              }}>
+                {c === 'female' ? 'Athlete A' : 'Athlete B'}
+              </button>
+            ))}
+          </div>
 
-        {/* Singapore 2027 badge */}
-        <div style={{
-          background: 'linear-gradient(135deg, var(--turquoise), var(--royal-blue))',
-          borderRadius: 20, padding: '4px 16px', fontSize: 11, fontWeight: 700,
-          letterSpacing: '0.1em', marginBottom: 20, fontFamily: 'var(--font-display)',
-        }}>
-          SINGAPORE 2027
-        </div>
-
-        {/* Player name input */}
-        <input
-          type="text"
-          placeholder="Enter your name"
-          value={playerName}
-          onChange={(e) => setPlayerName(e.target.value.slice(0, 16))}
-          style={{
-            width: 'min(280px, 80vw)', padding: '10px 16px', borderRadius: 8,
-            border: '2px solid rgba(0,229,212,0.3)', background: 'rgba(7,26,53,0.8)',
-            color: '#fff', fontSize: 15, textAlign: 'center',
-            fontFamily: 'var(--font-body)', marginBottom: 10,
-            outline: 'none', transition: 'border-color 0.2s',
-          }}
-          onFocus={(e) => e.target.style.borderColor = 'var(--turquoise)'}
-          onBlur={(e) => e.target.style.borderColor = 'rgba(0,229,212,0.3)'}
-        />
-
-        {/* Character select toggle */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          <button
-            onClick={() => setCharacter('female')}
-            style={{
-              padding: '6px 16px', borderRadius: 6, fontSize: 13, fontWeight: 600,
-              background: character === 'female' ? 'var(--turquoise)' : 'rgba(255,255,255,0.1)',
-              color: character === 'female' ? 'var(--navy)' : '#fff',
-              transition: 'all 0.2s',
-            }}
-          >
-            Athlete A
-          </button>
-          <button
-            onClick={() => setCharacter('male')}
-            style={{
-              padding: '6px 16px', borderRadius: 6, fontSize: 13, fontWeight: 600,
-              background: character === 'male' ? 'var(--gold)' : 'rgba(255,255,255,0.1)',
-              color: character === 'male' ? 'var(--navy)' : '#fff',
-              transition: 'all 0.2s',
-            }}
-          >
-            Athlete B
-          </button>
-        </div>
-
-        {/* Menu Buttons */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 'min(300px, 85vw)' }}>
-          {/* Quick Play - Primary CTA */}
-          <button onClick={handleQuickPlay} style={{
-            padding: '14px 24px', borderRadius: 12, fontSize: 18, fontWeight: 900,
-            fontFamily: 'var(--font-display)', letterSpacing: '0.08em',
+          <button onClick={handleRunSingapore} style={{
+            padding: '15px 20px', borderRadius: 14, fontSize: 20, fontWeight: 900,
+            fontFamily: 'var(--font-display)', letterSpacing: '0.06em', textAlign: 'left',
             background: 'linear-gradient(135deg, var(--turquoise), #00c4b6)',
-            color: 'var(--navy)', boxShadow: '0 4px 20px rgba(0,229,212,0.4)',
-            transition: 'all 0.2s', animation: 'pulse 2s ease-in-out infinite',
+            color: 'var(--navy)', boxShadow: '0 6px 24px rgba(0,229,212,0.35)',
           }}>
-            QUICK PLAY
+            RUN SINGAPORE
+            <div style={{ fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-body)', letterSpacing: 0, opacity: 0.75 }}>
+              Marina Bay running challenge · 5 min
+            </div>
           </button>
 
-          <button onClick={handleCameraPlay} style={{
-            padding: '12px 24px', borderRadius: 12, fontSize: 15, fontWeight: 700,
-            fontFamily: 'var(--font-display)', letterSpacing: '0.05em',
+          <button onClick={handleRideSingapore} style={{
+            padding: '15px 20px', borderRadius: 14, fontSize: 20, fontWeight: 900,
+            fontFamily: 'var(--font-display)', letterSpacing: '0.06em', textAlign: 'left',
             background: 'linear-gradient(135deg, var(--coral), #e54e49)',
-            color: '#fff', boxShadow: '0 4px 15px rgba(255,97,92,0.3)',
-            transition: 'all 0.2s',
+            color: '#fff', boxShadow: '0 6px 24px rgba(255,97,92,0.3)',
           }}>
-            CAMERA PLAY
+            RIDE SINGAPORE
+            <div style={{ fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-body)', letterSpacing: 0, opacity: 0.85 }}>
+              Virtual city ride · Brompton Experiences concept
+            </div>
           </button>
 
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => setScreen('multiplayer-lobby')} style={{
-              flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              background: 'rgba(23,105,255,0.2)', color: 'var(--royal-blue)',
-              border: '1px solid rgba(23,105,255,0.4)', transition: 'all 0.2s',
-            }}>
-              Multiplayer
-            </button>
-            <button onClick={() => setScreen('leaderboard')} style={{
-              flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              background: 'rgba(255,189,38,0.15)', color: 'var(--gold)',
-              border: '1px solid rgba(255,189,38,0.3)', transition: 'all 0.2s',
-            }}>
-              Leaderboard
-            </button>
-          </div>
+          <button onClick={handleRunCamera} style={{
+            padding: '10px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700,
+            fontFamily: 'var(--font-display)', letterSpacing: '0.04em',
+            background: 'rgba(255,189,38,0.15)', color: 'var(--gold)',
+            border: '1px solid rgba(255,189,38,0.35)',
+          }}>
+            RUN WITH WEBCAM
+          </button>
 
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => setScreen('how-to-play')} style={{
-              flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(255,255,255,0.15)', transition: 'all 0.2s',
-            }}>
-              How to Play
-            </button>
-            <button onClick={() => setScreen('settings')} style={{
-              flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-              background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(255,255,255,0.15)', transition: 'all 0.2s',
-            }}>
-              Settings
-            </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => setScreen('multiplayer-lobby')} style={smallBtn('rgba(23,105,255,0.2)', '#6ea2ff', 'rgba(23,105,255,0.45)')}>Multiplayer</button>
+            <button onClick={() => setScreen('passport')} style={smallBtn('rgba(0,229,212,0.12)', 'var(--turquoise)', 'rgba(0,229,212,0.3)')}>My Passport</button>
           </div>
-
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
-            <button onClick={() => setMuted(!isMuted)} style={{
-              padding: '8px 16px', borderRadius: 8, fontSize: 12, fontWeight: 500,
-              background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.5)',
-              transition: 'all 0.2s',
-            }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => setScreen('how-to-play')} style={smallBtn('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.8)', 'rgba(255,255,255,0.15)')}>How to Play</button>
+            <button onClick={() => setScreen('settings')} style={smallBtn('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.8)', 'rgba(255,255,255,0.15)')}>Settings</button>
+            <button onClick={() => setScreen('leaderboard')} style={smallBtn('rgba(255,255,255,0.08)', 'rgba(255,255,255,0.8)', 'rgba(255,255,255,0.15)')}>Leaderboard</button>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => setMuted(!isMuted)} style={smallBtn('transparent', 'rgba(255,255,255,0.6)', 'rgba(255,255,255,0.12)')}>
               Sound {isMuted ? 'Off' : 'On'}
             </button>
-            <button onClick={toggleFullscreen} style={{
-              padding: '8px 16px', borderRadius: 8, fontSize: 12, fontWeight: 500,
-              background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.5)',
-              transition: 'all 0.2s',
-            }}>
+            <button onClick={toggleFullscreen} style={smallBtn('transparent', 'rgba(255,255,255,0.6)', 'rgba(255,255,255,0.12)')}>
               Fullscreen
             </button>
           </div>

@@ -4,9 +4,11 @@ import { useGameStore } from '../stores/gameStore';
 import { GameScene } from '../game/core/GameScene';
 import { GameHUD } from '../components/GameHUD';
 import { ScorePopups } from '../components/ScorePopups';
+import { CountdownOverlay } from '../components/CountdownOverlay';
 import { useKeyboardControls } from '../hooks/useKeyboardControls';
 import { useTouchControls } from '../hooks/useTouchControls';
 import { useAudio } from '../audio/useAudio';
+import { useMultiplayerSync } from '../multiplayer/useMultiplayerSync';
 
 export function GameScreen() {
   const isRacing = useGameStore((s) => s.isRacing);
@@ -18,6 +20,7 @@ export function GameScreen() {
   useKeyboardControls();
   useTouchControls(containerRef);
   useAudio();
+  useMultiplayerSync();
 
   useEffect(() => {
     if (!isRacing) {
@@ -42,6 +45,7 @@ export function GameScreen() {
 
       <GameHUD />
       <ScorePopups />
+      <CountdownOverlay />
     </div>
   );
 }

@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "predev": "node scripts/prepare-mediapipe.mjs",
+    "dev": "node init && vite",
+    "prebuild": "node scripts/prepare-mediapipe.mjs",
+    "build": "node init && tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest"
   },
   "dependencies": {
+    "@escapesquid/shared": "*",
     "@mediapipe/tasks-vision": "^0.10.8",
     "@react-three/drei": "^9.96.5",
     "@react-three/fiber": "^8.15.14",

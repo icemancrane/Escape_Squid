@@ -8,17 +8,21 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:client": "npm run dev -w apps/client",
-    "dev:server": "npm run dev -w apps/server",
-    "build": "npm run build -w packages/shared && npm run build -w apps/server && npm run build -w apps/client",
-    "build:client": "npm run build -w apps/client",
-    "build:server": "npm run build -w apps/server",
-    "start": "npm run start -w apps/server",
-    "test": "npm run test -w apps/client"
+    "dev": "node init && concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "node init && npm run dev -w apps/client",
+    "dev:server": "node init && npm run dev -w apps/server",
+    "build": "node init && npm run build -w packages/shared && npm run build -w apps/server && npm run build -w apps/client",
+    "build:client": "node init && npm run build -w apps/client",
+    "build:server": "node init && npm run build -w apps/server",
+    "start": "node init && npm run start -w apps/server",
+    "test": "npm run test -w packages/shared -- --run",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^8.2.2",
+    "dotenv": "^8.2.0",
+    "node-fetch": "^3.3.2",
     "playwright": "^1.52.0",
     "typescript": "^5.3.3"
   }

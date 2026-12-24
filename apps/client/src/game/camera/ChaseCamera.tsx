@@ -12,18 +12,18 @@ export function ChaseCamera() {
   const { camera } = useThree();
   const smoothing = GAME_CONFIG.camera.smoothing;
 
-  useFrame(() => {
-    const { lane, distance, speed, isRacing, playerY } = useGameStore.getState();
+  useFrame((_, delta) => {
+    const { lane, distance, speed, playerY } = useGameStore.getState();
     const laneX = GAME_CONFIG.lanes.positions[lane] || 0;
 
-    targetPos.set(
-      laneX * 0.4,
-      3.2 + playerY * 0.2,
-      -distance + 6.5
-    );
+    targetPos.set(laneX * 0.4, 3.2 + playerY * 0.2, -distance + 6.5);
 
+    // Forward position is locked to the runner; only lateral/vertical motion is eased.
+    const k = 1 - Math.pow(1 - smoothing, Math.min(delta, 0.1) * 60);
     currentPos.copy(camera.position);
-    currentPos.lerp(targetPos, smoothing);
+    currentPos.x += (targetPos.x - currentPos.x) * k;
+    currentPos.y += (targetPos.y - currentPos.y) * k;
+    currentPos.z = targetPos.z;
     camera.position.copy(currentPos);
 
     lookTarget.set(

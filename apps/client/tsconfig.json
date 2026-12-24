@@ -16,8 +16,8 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@escapesquid/shared": ["../../packages/shared/src"]
+      "@escapesquid/shared": ["../../packages/shared/dist"]
     }
   },
-  "include": ["src", "../../packages/shared/src"]
+  "include": ["src"]
 }

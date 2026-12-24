@@ -3,7 +3,7 @@ import { GAME_CONFIG } from '@escapesquid/shared';
 
 export function GameHUD() {
   const score = useGameStore((s) => s.score);
-  const timeRemaining = useGameStore((s) => s.timeRemaining);
+  const timeRemaining = useGameStore((s) => Math.ceil(s.timeRemaining));
   const currentLevel = useGameStore((s) => s.currentLevel);
   const currentLevelName = useGameStore((s) => s.currentLevelName);
   const combo = useGameStore((s) => s.combo);
@@ -15,6 +15,14 @@ export function GameHUD() {
   const isMultiplayer = useGameStore((s) => s.isMultiplayer);
   const opponentName = useGameStore((s) => s.opponentName);
   const opponentScore = useGameStore((s) => s.opponentScore);
+  const opponentConnected = useGameStore((s) => s.opponentConnected);
+  // Rounded so the HUD re-renders only when the visible gap changes, not every frame.
+  const gap = useGameStore((s) => (s.isMultiplayer ? Math.round(s.distance - s.opponentDistance) : 0));
+  const trackingConfidence = useGameStore((s) => s.trackingConfidence);
+  const trackingLost = useGameStore((s) => s.trackingLost);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const setPaused = useGameStore((s) => s.setPaused);
+  const reset = useGameStore((s) => s.reset);
 
   const minutes = Math.floor(timeRemaining / 60);
   const seconds = Math.floor(timeRemaining % 60);
@@ -115,7 +123,7 @@ export function GameHUD() {
       {/* Combo display */}
       {combo >= 5 && (
         <div style={{
-          position: 'absolute', top: 70, right: 16, textAlign: 'right',
+          position: 'absolute', top: 128, right: 16, textAlign: 'right',
           animation: 'pulse 1s ease-in-out infinite',
         }}>
           <div style={{
@@ -135,17 +143,23 @@ export function GameHUD() {
 
       {/* Left side - Multiplayer */}
       {isMultiplayer && (
-        <div style={{
-          position: 'absolute', top: '50%', left: 16, transform: 'translateY(-50%)',
+        <div data-testid="mp-hud" style={{
+          position: 'absolute', top: 70, left: 16, padding: '8px 12px', borderRadius: 10,
+          background: 'rgba(7,26,53,0.65)', minWidth: 150,
         }}>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', marginBottom: 4, fontFamily: 'var(--font-body)' }}>
-            VS
+          <div style={{ fontSize: 22, fontWeight: 900, color: score >= opponentScore ? 'var(--gold)' : '#fff' }}>
+            {score >= opponentScore ? '1ST' : '2ND'}
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginLeft: 6 }}>/ 2</span>
           </div>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--coral)' }}>
-            {opponentName}
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2, fontFamily: 'var(--font-body)' }}>
+            VS {opponentConnected ? '' : '(disconnected) '}
           </div>
-          <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--coral)' }}>
-            {opponentScore.toLocaleString()}
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--coral)' }}>{opponentName || 'Opponent'}</span>
+            <span style={{ fontSize: 13, fontWeight: 900, color: 'var(--coral)' }}>{opponentScore.toLocaleString()}</span>
+          </div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', marginTop: 2, fontFamily: 'var(--font-body)' }}>
+            {Math.abs(gap) < 1 ? 'Side by side' : gap > 0 ? `${Math.round(gap)} m ahead` : `${Math.round(-gap)} m behind`}
           </div>
         </div>
       )}
@@ -158,7 +172,7 @@ export function GameHUD() {
           fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.4)',
           letterSpacing: '0.1em', fontFamily: 'var(--font-body)',
         }}>
-          {inputMode === 'keyboard' ? 'A/D = MOVE  SPACE = JUMP  S = SLIDE' :
+          {inputMode === 'keyboard' ? '← → / A D MOVE · SPACE JUMP · ↓ / S DUCK · ESC PAUSE' :
            inputMode === 'camera' ? 'LEAN TO MOVE • JUMP • SQUAT' :
            'SWIPE TO CONTROL'}
         </div>
@@ -177,6 +191,56 @@ export function GameHUD() {
           {coins}
         </span>
       </div>
+
+      {/* Bottom Right - Input mode / tracking */}
+      <div style={{
+        position: 'absolute', bottom: 16, right: 16, padding: '6px 10px', borderRadius: 8,
+        background: 'rgba(7,26,53,0.6)', fontSize: 10, fontWeight: 700, letterSpacing: '0.12em',
+        color: 'var(--turquoise)', textAlign: 'right',
+      }}>
+        {inputMode === 'camera' ? 'CAMERA TRACKING' : inputMode === 'touch' ? 'TOUCH' : 'KEYBOARD'}
+        {inputMode === 'camera' && (
+          <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+            <span style={{ color: 'rgba(255,255,255,0.6)' }}>CONFIDENCE</span>
+            <div style={{ width: 60, height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.15)' }}>
+              <div style={{
+                width: `${Math.round(trackingConfidence * 100)}%`, height: '100%', borderRadius: 3,
+                background: trackingConfidence > 0.7 ? 'var(--turquoise)' : trackingConfidence > 0.5 ? 'var(--gold)' : 'var(--coral)',
+              }} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {inputMode === 'camera' && trackingLost && (
+        <div style={{
+          position: 'absolute', top: '22%', left: '50%', transform: 'translateX(-50%)',
+          padding: '10px 18px', borderRadius: 10, background: 'rgba(255,97,92,0.9)',
+          color: '#fff', fontSize: 13, fontWeight: 800, letterSpacing: '0.06em', textAlign: 'center',
+        }}>
+          TRACKING LOST — step back into view<br />
+          <span style={{ fontSize: 11, fontWeight: 600 }}>
+            {isMultiplayer ? 'Keyboard controls still work' : 'Race paused until you are detected · keyboard still works'}
+          </span>
+        </div>
+      )}
+
+      {isPaused && (
+        <div style={{
+          position: 'absolute', inset: 0, background: 'rgba(7,26,53,0.75)', pointerEvents: 'auto',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12,
+        }}>
+          <div style={{ fontSize: 32, fontWeight: 900, color: '#fff' }}>PAUSED</div>
+          <button onClick={() => setPaused(false)} style={{
+            padding: '12px 32px', borderRadius: 10, fontSize: 15, fontWeight: 900, minWidth: 200,
+            fontFamily: 'var(--font-display)', background: 'var(--turquoise)', color: 'var(--navy)',
+          }}>RESUME</button>
+          <button onClick={reset} style={{
+            padding: '12px 32px', borderRadius: 10, fontSize: 15, fontWeight: 900, minWidth: 200,
+            fontFamily: 'var(--font-display)', background: 'rgba(255,255,255,0.12)', color: '#fff',
+          }}>QUIT TO MENU</button>
+        </div>
+      )}
     </div>
   );
 }

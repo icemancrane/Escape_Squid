@@ -8,14 +8,10 @@ const WATER_LENGTH = 400;
 const waterColors = [
   // Marina Bay - bright turquoise/teal
   { base: [0.1, 0.55, 0.6], highlight: [0.3, 0.8, 0.75], emissive: '#10806a', emissiveIntensity: 0.4 },
-  // Gardens - purple-tinted water
-  { base: [0.12, 0.2, 0.45], highlight: [0.25, 0.3, 0.6], emissive: '#1a2060', emissiveIntensity: 0.3 },
-  // Singapore Zoo - warm green/brown river
-  { base: [0.08, 0.35, 0.3], highlight: [0.2, 0.55, 0.4], emissive: '#105a40', emissiveIntensity: 0.35 },
-  // OCBC Arena - no visible water (indoor), subtle floor reflection
-  { base: [0.15, 0.12, 0.08], highlight: [0.3, 0.25, 0.15], emissive: '#302010', emissiveIntensity: 0.15 },
-  // Sentosa - warm dark reflective
-  { base: [0.06, 0.12, 0.3], highlight: [0.15, 0.25, 0.45], emissive: '#0a1a40', emissiveIntensity: 0.25 },
+  { base: [0.08, 0.58, 0.64], highlight: [0.35, 0.85, 0.8], emissive: '#10806a', emissiveIntensity: 0.35 },
+  { base: [0.08, 0.55, 0.62], highlight: [0.32, 0.82, 0.78], emissive: '#10806a', emissiveIntensity: 0.35 },
+  { base: [0.1, 0.52, 0.6], highlight: [0.3, 0.8, 0.75], emissive: '#10806a', emissiveIntensity: 0.35 },
+  { base: [0.12, 0.5, 0.56], highlight: [0.4, 0.75, 0.7], emissive: '#20705a', emissiveIntensity: 0.3 },
 ];
 
 function WaterPlane() {
@@ -69,7 +65,7 @@ function WaterPlane() {
   });
 
   return (
-    <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, 0]} geometry={geo}>
+    <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.75, 0]} geometry={geo}>
       <meshStandardMaterial
         ref={matRef}
         vertexColors

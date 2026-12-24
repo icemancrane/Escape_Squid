@@ -2,12 +2,14 @@
   "name": "@escapesquid/server",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsc",
-    "start": "node dist/index.js"
+    "dev": "node init && tsx watch src/index.ts",
+    "build": "node init && tsc",
+    "start": "node init && node dist/index.js"
   },
   "dependencies": {
+    "@escapesquid/shared": "*",
     "cors": "^2.8.5",
     "express": "^4.18.2",
     "socket.io": "^4.7.4"

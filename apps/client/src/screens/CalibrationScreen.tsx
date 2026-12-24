@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useGameStore } from '../stores/gameStore';
-import { MotionTracker } from '../motion/MotionTracker';
+import { cameraManager } from '../motion/CameraManager';
+import type { MotionAction } from '../motion/CameraManager';
 
 type CalibrationStep = 'requesting' | 'positioning' | 'calibrating' | 'testing' | 'ready';
 
@@ -10,55 +11,77 @@ export function CalibrationScreen() {
   const setCameraEnabled = useGameStore((s) => s.setCameraEnabled);
   const setInputMode = useGameStore((s) => s.setInputMode);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const trackerRef = useRef<MotionTracker | null>(null);
-  const [step, setStep] = useState<CalibrationStep>('requesting');
-  const [error, setError] = useState<string>('');
+  const videoContainerRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<CalibrationStep>('requesting');
+  const [step, setStepState] = useState<CalibrationStep>('requesting');
+  const [error, setError] = useState('');
   const [countdown, setCountdown] = useState(3);
   const [testResults, setTestResults] = useState({ lean: false, jump: false, squat: false });
+  const [mediaPipeStatus, setMediaPipeStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  const setStep = useCallback((s: CalibrationStep) => {
+    stepRef.current = s;
+    setStepState(s);
+  }, []);
 
   useEffect(() => {
-    requestCamera();
-    return () => {
-      if (trackerRef.current) trackerRef.current.stop();
-    };
-  }, []);
+    let cleanup: (() => void) | undefined;
 
-  const requestCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-      });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setStep('positioning');
+    (async () => {
+      try {
+        const video = await cameraManager.requestCamera();
 
-      trackerRef.current = new MotionTracker(videoRef.current!, (action) => {
-        if (step === 'testing') {
-          if (action === 'lean-left' || action === 'lean-right') {
-            setTestResults((prev) => ({ ...prev, lean: true }));
-          } else if (action === 'jump') {
-            setTestResults((prev) => ({ ...prev, jump: true }));
-          } else if (action === 'squat') {
-            setTestResults((prev) => ({ ...prev, squat: true }));
-          }
+        if (videoContainerRef.current) {
+          video.style.width = '100%';
+          video.style.height = '100%';
+          video.style.objectFit = 'cover';
+          video.style.transform = 'scaleX(-1)';
+          videoContainerRef.current.appendChild(video);
         }
-      });
-    } catch (err) {
-      setError('Camera permission denied. You can still play with keyboard controls.');
-    }
-  };
 
-  const startCalibration = useCallback(() => {
+        setStep('positioning');
+
+        const mpReady = await cameraManager.initMediaPipe();
+        setMediaPipeStatus(mpReady ? 'ready' : 'failed');
+
+        cleanup = cameraManager.addListener((action: MotionAction) => {
+          if (stepRef.current === 'testing') {
+            if (action === 'lean-left' || action === 'lean-right') {
+              setTestResults((prev) => ({ ...prev, lean: true }));
+            } else if (action === 'jump') {
+              setTestResults((prev) => ({ ...prev, jump: true }));
+            } else if (action === 'squat') {
+              setTestResults((prev) => ({ ...prev, squat: true }));
+            }
+          }
+        });
+      } catch {
+        setError('Camera permission denied. You can still play with keyboard controls.');
+      }
+    })();
+
+    return () => {
+      if (cleanup) cleanup();
+      if (videoContainerRef.current) {
+        const video = cameraManager.getVideo();
+        if (video && videoContainerRef.current.contains(video)) {
+          videoContainerRef.current.removeChild(video);
+        }
+      }
+    };
+  }, [setStep]);
+
+  const startCalibration = useCallback(async () => {
     setStep('calibrating');
-    if (trackerRef.current) {
-      trackerRef.current.calibrate();
+    const success = await cameraManager.calibrate(10);
+    if (success) {
+      cameraManager.startTracking();
+      setStep('testing');
+    } else {
+      setStep('positioning');
+      setError('Calibration failed — make sure your upper body is visible and try again.');
     }
-    setTimeout(() => setStep('testing'), 2000);
-  }, []);
+  }, [setStep]);
 
   const startGame = useCallback(() => {
     setStep('ready');
@@ -70,15 +93,23 @@ export function CalibrationScreen() {
       if (count <= 0) {
         clearInterval(interval);
         setCameraEnabled(true);
+        setInputMode('camera');
         startRace();
       }
     }, 1000);
-  }, [setCameraEnabled, startRace]);
+  }, [setCameraEnabled, setInputMode, startRace, setStep]);
 
   const fallbackToKeyboard = useCallback(() => {
+    cameraManager.releaseCamera();
     setInputMode('keyboard');
     startRace();
   }, [setInputMode, startRace]);
+
+  const handleBack = useCallback(() => {
+    cameraManager.stopTracking();
+    cameraManager.releaseCamera();
+    setScreen('menu');
+  }, [setScreen]);
 
   return (
     <div style={{
@@ -93,22 +124,13 @@ export function CalibrationScreen() {
         CAMERA CALIBRATION
       </h2>
 
-      {/* Video preview */}
       <div style={{
         width: 'min(400px, 85vw)', aspectRatio: '4/3',
         background: '#000', borderRadius: 12, overflow: 'hidden',
         border: '2px solid rgba(0,229,212,0.3)', position: 'relative', marginBottom: 16,
       }}>
-        <video
-          ref={videoRef}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
-          autoPlay
-          playsInline
-          muted
-        />
-        <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+        <div ref={videoContainerRef} style={{ width: '100%', height: '100%' }} />
 
-        {/* Silhouette guide */}
         {step === 'positioning' && (
           <div style={{
             position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -136,19 +158,26 @@ export function CalibrationScreen() {
         )}
       </div>
 
-      {/* Instructions */}
       <div style={{
         fontSize: 14, color: 'rgba(255,255,255,0.7)', textAlign: 'center',
         fontFamily: 'var(--font-body)', marginBottom: 16, maxWidth: 360,
       }}>
         {step === 'requesting' && 'Requesting camera access...'}
-        {step === 'positioning' && 'Stand back so your full upper body is visible. Keep good lighting.'}
+        {step === 'positioning' && (mediaPipeStatus === 'loading'
+          ? 'Loading pose detection model...'
+          : mediaPipeStatus === 'failed'
+            ? 'The pose detection model could not be loaded (it needs an internet connection). Please use keyboard controls.'
+            : 'Place the webcam at chest height, 2–3 m away. Stand inside the outline with your head and hips visible, in good lighting.')}
         {step === 'calibrating' && 'Hold still... calibrating your neutral position.'}
-        {step === 'testing' && 'Test your movements: lean left/right, jump, and squat.'}
+        {step === 'testing' && 'Test your movements: lean left/right, jump (or raise both hands), and squat.'}
+        {step === 'requesting' && (
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 6 }}>
+            Video is processed on this device only. Nothing is recorded or uploaded.
+          </div>
+        )}
         {step === 'ready' && 'Get ready!'}
       </div>
 
-      {/* Test indicators */}
       {step === 'testing' && (
         <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
           {[
@@ -168,7 +197,6 @@ export function CalibrationScreen() {
         </div>
       )}
 
-      {/* Error */}
       {error && (
         <div style={{
           fontSize: 13, color: 'var(--coral)', marginBottom: 12,
@@ -178,9 +206,8 @@ export function CalibrationScreen() {
         </div>
       )}
 
-      {/* Buttons */}
       <div style={{ display: 'flex', gap: 10 }}>
-        {step === 'positioning' && (
+        {step === 'positioning' && mediaPipeStatus === 'ready' && (
           <button onClick={startCalibration} style={{
             padding: '10px 24px', borderRadius: 10, fontSize: 14, fontWeight: 700,
             fontFamily: 'var(--font-display)',
@@ -206,7 +233,7 @@ export function CalibrationScreen() {
         }}>
           USE KEYBOARD
         </button>
-        <button onClick={() => setScreen('menu')} style={{
+        <button onClick={handleBack} style={{
           padding: '10px 16px', borderRadius: 10, fontSize: 14, fontWeight: 600,
           fontFamily: 'var(--font-display)',
           background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.5)',

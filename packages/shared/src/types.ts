@@ -1,4 +1,4 @@
-import type { ObstacleType, LevelId } from './config';
+import type { ObstacleType, LevelId } from './config.js';
 
 export interface PlayerState {
   id: string;
@@ -34,6 +34,7 @@ export interface CollectibleData {
 export interface RaceState {
   roomId: string;
   seed: number;
+  duration: number;
   status: 'waiting' | 'countdown' | 'racing' | 'finished';
   timeRemaining: number;
   currentLevel: LevelId;
@@ -56,6 +57,7 @@ export interface RaceResults {
     obstaclesAvoided: number;
     bestCombo: number;
     levelsCompleted: number;
+    disconnected?: boolean;
   }[];
   winner: string;
 }
@@ -76,17 +78,19 @@ export interface ServerToClientEvents {
   'race:countdown': (seconds: number) => void;
   'race:start': (state: RaceState) => void;
   'race:update': (state: Partial<RaceState>) => void;
-  'race:player-update': (update: { id: string } & Partial<PlayerState>) => void;
+  'race:player-update': (update: { id: string; distance?: number } & Partial<PlayerState>) => void;
   'race:finished': (results: RaceResults) => void;
   'error': (message: string) => void;
 }
 
 export interface ClientToServerEvents {
-  'room:create': (data: { name: string; character: string }) => void;
+  'room:create': (data: { name: string; character: string; duration?: number }) => void;
   'room:join': (data: { code: string; name: string; character: string }) => void;
   'room:ready': () => void;
+  'room:leave': () => void;
   'race:input': (input: PlayerInput) => void;
   'race:score-event': (event: ScoreEvent) => void;
+  'race:state': (state: { distance: number; lane: number }) => void;
 }
 
 export interface PlayerInput {
@@ -96,6 +100,8 @@ export interface PlayerInput {
 }
 
 export interface ScoreEvent {
-  type: 'coin' | 'obstacle-avoid' | 'perfect-jump' | 'golden-orchid' | 'destination-token' | 'collision' | 'level-complete';
+  type: 'coin' | 'obstacle-avoid' | 'perfect-jump' | 'perfect-duck' | 'golden-orchid' | 'destination-token' | 'collision' | 'level-complete';
+  /** Unique per scorable object (e.g. "c42" for coin 42) so the server can reject duplicates. */
+  id?: string;
   timestamp: number;
 }

@@ -1,3 +1,4 @@
+import { RACE_MODES } from '@escapesquid/shared';
 import { useGameStore } from '../stores/gameStore';
 
 export function SettingsScreen() {
@@ -10,6 +11,11 @@ export function SettingsScreen() {
   const setGraphicsQuality = useGameStore((s) => s.setGraphicsQuality);
   const reducedMotion = useGameStore((s) => s.reducedMotion);
   const setReducedMotion = useGameStore((s) => s.setReducedMotion);
+  const isMuted = useGameStore((s) => s.isMuted);
+  const setMuted = useGameStore((s) => s.setMuted);
+  const sensitivity = useGameStore((s) => s.motionSensitivity);
+  const raceMode = useGameStore((s) => s.raceMode);
+  const setRaceMode = useGameStore((s) => s.setRaceMode);
 
   const sliderStyle = {
     width: '100%', height: 4, appearance: 'none' as const,
@@ -20,7 +26,7 @@ export function SettingsScreen() {
   return (
     <div style={{
       width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center', padding: 16,
+      alignItems: 'center', padding: '24px 16px', overflowY: 'auto',
       background: 'linear-gradient(180deg, #071A35, #0a2a5a)',
     }}>
       <h1 style={{
@@ -68,6 +74,46 @@ export function SettingsScreen() {
             </span>
           </div>
         ))}
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
+          <input type="checkbox" checked={isMuted} onChange={(e) => setMuted(e.target.checked)} style={{ width: 18, height: 18 }} />
+          Mute all sound
+        </label>
+
+        <h3 style={{
+          fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700,
+          color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: 12, marginTop: 20,
+        }}>
+          RACE LENGTH
+        </h3>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+          {RACE_MODES.map((m) => (
+            <button key={m.id} onClick={() => setRaceMode(m)} style={{
+              flex: 1, padding: '8px 4px', borderRadius: 8, fontSize: 11, fontWeight: 700,
+              background: raceMode.id === m.id ? 'var(--turquoise)' : 'rgba(255,255,255,0.08)',
+              color: raceMode.id === m.id ? 'var(--navy)' : 'rgba(255,255,255,0.6)',
+            }}>
+              {m.name}<br /><span style={{ fontWeight: 500 }}>{m.duration / 60} min</span>
+            </button>
+          ))}
+        </div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>
+          Applies to Run and Ride. Quick Test is intended for developer testing.
+        </div>
+
+        <h3 style={{
+          fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700,
+          color: 'var(--gold)', letterSpacing: '0.1em', marginBottom: 12, marginTop: 20,
+        }}>
+          WEBCAM CONTROLS
+        </h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ width: 80, fontSize: 12, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>Sensitivity</span>
+          <input type="range" min="0.6" max="1.6" step="0.1" value={sensitivity}
+            onChange={(e) => useGameStore.setState({ motionSensitivity: parseFloat(e.target.value) })}
+            style={sliderStyle} aria-label="Webcam sensitivity" />
+          <span style={{ width: 36, fontSize: 12, color: 'rgba(255,255,255,0.4)', textAlign: 'right' }}>{sensitivity.toFixed(1)}x</span>
+        </div>
 
         {/* Graphics */}
         <h3 style={{

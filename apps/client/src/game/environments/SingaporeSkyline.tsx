@@ -1,11 +1,11 @@
-import { useRef, useMemo } from 'react';
+﻿import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../stores/gameStore';
 
 // ===== MARINA BAY LANDMARKS =====
 
-function MBSTowers() {
+export function MBSTowers() {
   return (
     <group>
       {[-4, 0, 4].map((x, i) => (
@@ -22,15 +22,12 @@ function MBSTowers() {
         <boxGeometry args={[16, 0.15, 5]} />
         <meshStandardMaterial color="#4090c0" metalness={0.6} roughness={0.4} transparent opacity={0.8} />
       </mesh>
-      {Array.from({ length: 12 }).map((_, i) => (
-        <pointLight key={i} position={[-3 + (i % 4) * 2, 3 + Math.floor(i / 4) * 6, 1.6]}
-          color="#ffe8b0" intensity={0.5} distance={4} />
-      ))}
+      {Array.from({ length: 12 }).map((_, i) => (null))}
     </group>
   );
 }
 
-function Merlion() {
+export function Merlion() {
   const sprayRef = useRef<THREE.Points>(null);
   const sprayGeo = useMemo(() => {
     const count = 40;
@@ -65,13 +62,12 @@ function Merlion() {
       <points ref={sprayRef} geometry={sprayGeo}>
         <pointsMaterial color="#80d0ff" size={0.15} sizeAttenuation transparent opacity={0.6} blending={THREE.AdditiveBlending} depthWrite={false} />
       </points>
-      <pointLight position={[0, 4, -2]} color="#60c0ff" intensity={2} distance={10} />
       <mesh position={[0, -0.1, 0]}><cylinderGeometry args={[2.0, 2.2, 0.4, 8]} /><meshStandardMaterial color="#808070" metalness={0.4} roughness={0.5} /></mesh>
     </group>
   );
 }
 
-function SingaporeFlyer() {
+export function SingaporeFlyer() {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => { if (ref.current) ref.current.rotation.z = clock.elapsedTime * 0.05; });
   const spokes = useMemo(() => Array.from({ length: 16 }).map((_, i) => {
@@ -94,25 +90,23 @@ function SingaporeFlyer() {
             </mesh>
           </group>
         ))}
-        <pointLight position={[0, 7, 2]} color="#00e5d4" intensity={2} distance={15} />
       </group>
     </group>
   );
 }
 
-function ArtScienceMuseum() {
+export function ArtScienceMuseum() {
   return (
     <group>
       <mesh position={[0, 3, 0]}><coneGeometry args={[4, 6, 10, 1, true]} /><meshStandardMaterial color="#e0e0e0" metalness={0.5} roughness={0.4} side={THREE.DoubleSide} emissive="#d0d0d0" emissiveIntensity={0.08} /></mesh>
       <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[2.5, 3.0, 0.4, 10]} /><meshStandardMaterial color="#c0c0c0" metalness={0.5} roughness={0.4} /></mesh>
-      <pointLight position={[0, 2, 0]} color="#ff80c0" intensity={1.5} distance={8} />
     </group>
   );
 }
 
 // ===== GARDENS BY THE BAY =====
 
-function Supertree({ height, color }: { height: number; color: string }) {
+export function Supertree({ height, color }: { height: number; color: string }) {
   const canopyRef = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => { if (canopyRef.current) canopyRef.current.rotation.y = clock.elapsedTime * 0.1; });
 
@@ -132,7 +126,6 @@ function Supertree({ height, color }: { height: number; color: string }) {
         <sphereGeometry args={[2.5, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
         <meshStandardMaterial color={color} metalness={0.3} roughness={0.7} transparent opacity={0.85} emissive={color} emissiveIntensity={0.2} />
       </mesh>
-      <pointLight position={[0, height + 1, 0]} color="#c060ff" intensity={3} distance={12} />
     </group>
   );
 }
@@ -148,7 +141,6 @@ function CloudForestDome() {
         <cylinderGeometry args={[6, 6.5, 0.4, 16]} />
         <meshStandardMaterial color="#808080" metalness={0.5} roughness={0.4} />
       </mesh>
-      <pointLight position={[0, 4, 0]} color="#40c080" intensity={2} distance={12} />
     </group>
   );
 }
@@ -216,7 +208,6 @@ function Waterfall({ height }: { height: number }) {
       <points ref={ref} geometry={geo}>
         <pointsMaterial color="#a0d0ff" size={0.12} sizeAttenuation transparent opacity={0.7} blending={THREE.AdditiveBlending} depthWrite={false} />
       </points>
-      <pointLight position={[0, height * 0.3, 1]} color="#80c0ff" intensity={1.5} distance={8} />
       <mesh position={[0, 0.1, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[2.5, 16]} />
         <meshStandardMaterial color="#2a6a5a" metalness={0.5} roughness={0.4} transparent opacity={0.6} emissive="#2a6a5a" emissiveIntensity={0.2} />
@@ -254,7 +245,6 @@ function RopeFence({ length }: { length: number }) {
         <group key={i} position={[0, 0, -i * 4]}>
           <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.08, 0.1, 1.0, 6]} /><meshStandardMaterial color="#5a3a1a" roughness={0.9} /></mesh>
           <mesh position={[0, 1.1, 0]}><sphereGeometry args={[0.06, 6, 4]} /><meshStandardMaterial color="#ff9020" emissive="#ff8010" emissiveIntensity={0.4} /></mesh>
-          <pointLight position={[0, 1.1, 0]} color="#ff9020" intensity={0.3} distance={4} />
         </group>
       ))}
       {[0.4, 0.7].map((h) => (
@@ -288,10 +278,7 @@ function ArenaRoof() {
           ))}
         </group>
       ))}
-      {Array.from({ length: 8 }).map((_, i) => (
-        <pointLight key={i} position={[(i % 4 - 1.5) * 10, 20, -20 - Math.floor(i / 4) * 50]}
-          color="#f0f0ff" intensity={3} distance={30} />
-      ))}
+      {Array.from({ length: 8 }).map((_, i) => (null))}
     </group>
   );
 }
@@ -319,10 +306,7 @@ function StadiumSeating({ side }: { side: number }) {
             emissive={row % 2 === 0 ? '#2050a0' : '#30a050'} emissiveIntensity={0.05} />
         </mesh>
       ))}
-      {Array.from({ length: 10 }).map((_, i) => (
-        <pointLight key={i} position={[side * 3, 6, -35 + i * 8]}
-          color="#ffe0a0" intensity={0.2} distance={5} />
-      ))}
+      {Array.from({ length: 10 }).map((_, i) => (null))}
     </group>
   );
 }
@@ -362,7 +346,6 @@ function CableCar({ offset }: { offset: number }) {
       <mesh position={[0, 1.5, 0]}><cylinderGeometry args={[0.02, 0.02, 3, 4]} /><meshStandardMaterial color="#888" metalness={0.9} roughness={0.2} /></mesh>
       <mesh><boxGeometry args={[1.0, 0.8, 0.7]} /><meshStandardMaterial color="#cc3333" metalness={0.4} roughness={0.5} emissive="#cc3333" emissiveIntensity={0.1} /></mesh>
       <mesh position={[0, 0.1, 0.36]}><planeGeometry args={[0.7, 0.4]} /><meshStandardMaterial color="#aaddff" metalness={0.8} roughness={0.2} emissive="#6090c0" emissiveIntensity={0.3} /></mesh>
-      <pointLight position={[0, -0.5, 0]} color="#ffcc80" intensity={0.5} distance={5} />
     </group>
   );
 }
@@ -391,7 +374,7 @@ function DistantBuildings({ side }: { side: number }) {
             <boxGeometry args={[b.w, b.h, b.w * 1.5]} />
             <meshStandardMaterial color={b.color} metalness={0.6} roughness={0.4} emissive={b.color} emissiveIntensity={0.05} />
           </mesh>
-          {i % 2 === 0 && <pointLight position={[side * 65, b.h, b.offset]} color="#ffe8b0" intensity={0.3} distance={5} />}
+          {i % 2 === 0 && null}
         </group>
       ))}
     </>
@@ -474,7 +457,6 @@ function SentosaScene() {
       <CableCar offset={0} />
       <CableCar offset={2} />
       <CableCar offset={4} />
-      <group position={[35, 0, -50]}><Merlion /></group>
       <DistantBuildings side={-1} />
       <DistantBuildings side={1} />
     </>
@@ -500,16 +482,114 @@ export function SingaporeSkyline() {
   );
 }
 
+// Other Singapore destinations, kept for future levels beyond the Marina Bay preview.
+export const LocationScenes = { MarinaBayScene, GardensScene, ZooScene, ArenaScene, SentosaScene };
+
+function PromenadeRailing({ side, length = 60 }: { side: number; length?: number }) {
+  const posts = Math.floor(length / 3);
+  return (
+    <group position={[side * 14, 0, -40]}>
+      <mesh position={[0, 1.0, 0]}>
+        <boxGeometry args={[0.08, 0.08, length]} />
+        <meshStandardMaterial color="#d8dde2" metalness={0.8} roughness={0.25} />
+      </mesh>
+      {Array.from({ length: posts }).map((_, i) => (
+        <mesh key={i} position={[0, 0.5, -length / 2 + i * 3]}>
+          <cylinderGeometry args={[0.04, 0.04, 1, 6]} />
+          <meshStandardMaterial color="#c8cdd2" metalness={0.8} roughness={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function FlowerBorder({ side }: { side: number }) {
+  const colors = ['#ff4f8b', '#ffbd26', '#ff7a45', '#c35cff', '#ffffff'];
+  return (
+    <group position={[side * 16, 0, -40]}>
+      {Array.from({ length: 30 }).map((_, i) => (
+        <mesh key={i} position={[(i % 3) * 0.6 * side, 0.35, -28 + i * 2]}>
+          <sphereGeometry args={[0.35, 8, 6]} />
+          <meshStandardMaterial color={colors[i % colors.length]} roughness={0.7} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function WaterfrontWarmupScene() {
+  return (
+    <>
+      <group position={[-60, 0, -130]} scale={0.8}><MBSTowers /></group>
+      <group position={[45, 0, -90]}><SingaporeFlyer /></group>
+      <DistantBuildings side={-1} />
+      <DistantBuildings side={1} />
+    </>
+  );
+}
+
+function MerlionPromenadeScene() {
+  return (
+    <>
+      <group position={[22, 0, -55]} scale={1.3}><Merlion /></group>
+      <PromenadeRailing side={-1} />
+      <PromenadeRailing side={1} />
+      <FlowerBorder side={-1} />
+      <group position={[-50, 0, -120]} scale={0.8}><MBSTowers /></group>
+      <DistantBuildings side={-1} />
+      <DistantBuildings side={1} />
+    </>
+  );
+}
+
+function ArtScienceScene() {
+  return (
+    <>
+      <group position={[-24, 0, -50]} scale={1.8}><ArtScienceMuseum /></group>
+      <group position={[-55, 0, -110]}><MBSTowers /></group>
+      <FlowerBorder side={1} />
+      <DistantBuildings side={-1} />
+      <DistantBuildings side={1} />
+    </>
+  );
+}
+
+function SkylineSprintScene() {
+  return (
+    <>
+      <group position={[-34, 0, -70]} scale={1.2}><MBSTowers /></group>
+      <group position={[32, 0, -100]}><Supertree height={12} color="#2a9a5a" /></group>
+      <group position={[40, 0, -110]}><Supertree height={15} color="#1a8a4a" /></group>
+      <group position={[26, 0, -115]}><Supertree height={10} color="#2a8a6a" /></group>
+      <DistantBuildings side={-1} />
+      <DistantBuildings side={1} />
+    </>
+  );
+}
+
+function ChampionshipFinishScene() {
+  return (
+    <>
+      <group position={[-30, 0, -80]} scale={1.3}><MBSTowers /></group>
+      <group position={[40, 0, -85]}><SingaporeFlyer /></group>
+      <FlowerBorder side={-1} />
+      <FlowerBorder side={1} />
+      <DistantBuildings side={-1} />
+      <DistantBuildings side={1} />
+    </>
+  );
+}
+
 function LevelSkylineContent() {
   const level = useGameStore((s) => s.currentLevel);
 
   return (
     <>
-      {level === 0 && <MarinaBayScene />}
-      {level === 1 && <GardensScene />}
-      {level === 2 && <ZooScene />}
-      {level === 3 && <ArenaScene />}
-      {level === 4 && <SentosaScene />}
+      {level === 0 && <WaterfrontWarmupScene />}
+      {level === 1 && <MerlionPromenadeScene />}
+      {level === 2 && <ArtScienceScene />}
+      {level === 3 && <SkylineSprintScene />}
+      {level === 4 && <ChampionshipFinishScene />}
     </>
   );
 }

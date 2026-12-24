@@ -1,8 +1,9 @@
-import { useRef, useMemo } from 'react';
+﻿import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../stores/gameStore';
 import { GAME_CONFIG } from '@escapesquid/shared';
+import { activeObstacles } from '../obstacles/ObstacleManager';
 
 interface Coin {
   id: number;
@@ -10,6 +11,11 @@ interface Coin {
   z: number;
   type: 'coin' | 'golden-orchid' | 'destination-token';
   collected: boolean;
+  arc: number;
+}
+
+function obstacleAt(lane: number, z: number) {
+  return activeObstacles.current.find((o) => o.lane === lane && Math.abs(o.z - z) < 2);
 }
 
 export function CoinManager() {
@@ -20,13 +26,13 @@ export function CoinManager() {
   const rotationRef = useRef(0);
 
   useFrame((_, delta) => {
-    const { distance, lane, isRacing, currentLevel } = useGameStore.getState();
+    const { distance, lane, isRacing, isJumping, currentLevel, courseSeed } = useGameStore.getState();
     if (!isRacing) return;
 
     rotationRef.current += delta * 3;
 
     while (nextSpawnZ.current < distance + 60) {
-      const rng = Math.sin(idCounter.current * 97 + 17) * 10000;
+      const rng = Math.sin(idCounter.current * 97 + 17 + (courseSeed % 9973)) * 10000;
       const coinLane = Math.floor(Math.abs(rng) % 3);
 
       let type: Coin['type'] = 'coin';
@@ -35,12 +41,18 @@ export function CoinManager() {
 
       const trailLen = type === 'coin' ? 3 + Math.floor(Math.abs(rng) % 3) : 1;
       for (let t = 0; t < trailLen; t++) {
+        const z = nextSpawnZ.current + t * 1.5;
+        const obs = obstacleAt(coinLane, z);
+        idCounter.current++;
+        if (obs && obs.type !== 'hurdle') continue;
         coinsRef.current.push({
-          id: idCounter.current++,
+          id: idCounter.current,
           lane: coinLane,
-          z: nextSpawnZ.current + t * 1.5,
+          z,
           type,
           collected: false,
+          // Coins over a hurdle form an arc that is only reachable mid-jump.
+          arc: obs ? Math.max(0, 1 - Math.abs(obs.z - z) / 2) : 0,
         });
       }
 
@@ -60,12 +72,12 @@ export function CoinManager() {
       const inLane = Math.abs(laneX - coinX) < GAME_CONFIG.lanes.width * 0.7;
       const inRange = relZ > -0.6 && relZ < 0.6;
 
-      if (inLane && inRange) {
+      if (inLane && inRange && (coin.arc === 0 || isJumping)) {
         coin.collected = true;
         const points = coin.type === 'golden-orchid' ? GAME_CONFIG.scoring.goldenOrchid :
           coin.type === 'destination-token' ? GAME_CONFIG.scoring.destinationToken :
           GAME_CONFIG.scoring.coin;
-        store.addScore(coin.type === 'golden-orchid' ? 'golden-orchid' : 'coin', points);
+        store.addScore(coin.type, points, `c${coin.id}`);
       }
     }
 
@@ -84,7 +96,7 @@ export function CoinManager() {
         mesh.visible = true;
         mesh.position.set(
           GAME_CONFIG.lanes.positions[coin.lane],
-          1.0 + Math.sin(rotationRef.current + coin.id) * 0.15,
+          1.0 + coin.arc * 1.8 + Math.sin(rotationRef.current + coin.id) * 0.15,
           -coin.z
         );
         mesh.rotation.y = rotationRef.current;
@@ -136,7 +148,6 @@ function CoinMesh() {
           emissiveIntensity={0.3}
         />
       </mesh>
-      <pointLight color="#FFBD26" intensity={0.8} distance={5} />
     </group>
   );
 }

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../../stores/gameStore';
 import { PlayerCharacter } from '../player/PlayerCharacter';
+import { OpponentRunner } from '../player/OpponentRunner';
 import { ChaseCamera } from '../camera/ChaseCamera';
 import { RunningTrack } from '../environments/RunningTrack';
 import { ObstacleManager } from '../obstacles/ObstacleManager';
@@ -11,11 +12,12 @@ import { EnvironmentLighting } from '../environments/EnvironmentLighting';
 import { SkyDome } from '../environments/SkyDome';
 import { SingaporeSkyline } from '../environments/SingaporeSkyline';
 import { WaterEffect } from '../environments/WaterEffect';
-import { ParticleEffects, SpeedLines, Fireworks } from '../environments/ParticleEffects';
+import { SpeedLines, Fireworks } from '../environments/ParticleEffects';
+import { FinishLine } from '../environments/FinishLine';
 
-const fogColors = ['#b08050', '#6a3060', '#5a7040', '#4a4060', '#0a1a30'];
+const fogColors = ['#cfe4f0', '#d4e8f2', '#cde0ec', '#e0d8c8', '#f0d0a8'];
 const fogDensities: [number, number][] = [
-  [60, 200], [50, 180], [40, 150], [50, 160], [40, 160],
+  [70, 220], [70, 220], [65, 210], [65, 210], [60, 200],
 ];
 
 function AdaptiveFog() {
@@ -45,7 +47,9 @@ export function GameScene() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     clockRef.current += dt;
-    useGameStore.getState().updateTime(dt);
+    const s = useGameStore.getState();
+    if (s.inputMode === 'camera' && s.trackingLost && !s.isMultiplayer) return;
+    s.updateTime(dt);
   });
 
   return (
@@ -57,11 +61,12 @@ export function GameScene() {
       <WaterEffect />
       <RunningTrack />
       <PlayerCharacter />
+      <OpponentRunner />
       <ObstacleManager />
       <CoinManager />
-      <ParticleEffects />
       <SpeedLines />
       <Fireworks />
+      <FinishLine />
       <AdaptiveFog />
     </>
   );
